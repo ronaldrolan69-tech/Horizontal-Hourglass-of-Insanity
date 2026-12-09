@@ -1,0 +1,2353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EquilibriaLab — Le Chatelier's Principle Simulator</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --bg-grad: linear-gradient(135deg, #eff6ff 0%, #f8fafc 50%, #fff7ed 100%);
+      --card: #ffffff;
+      --card-soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --reactant: #2563eb;
+      --reactant-soft: rgba(37, 99, 235, 0.14);
+      --product: #ea580c;
+      --product-soft: rgba(234, 88, 12, 0.14);
+      --eq: #059669;
+      --eq-soft: rgba(16, 185, 129, 0.14);
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --bg-grad: linear-gradient(135deg, #0b1120 0%, #111827 50%, #1e1b18 100%);
+      --card: #162033;
+      --card-soft: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --reactant: #3b82f6;
+      --reactant-soft: rgba(59, 130, 246, 0.2);
+      --product: #f97316;
+      --product-soft: rgba(249, 115, 22, 0.2);
+      --eq: #10b981;
+      --eq-soft: rgba(16, 185, 129, 0.2);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-grad);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .app-wrap {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 16px 18px 48px;
+    }
+
+    /* TOP HEADER */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #f97316);
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.35rem;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+    }
+
+    .brand h1 { font-size: 1.4rem; font-weight: 900; letter-spacing: -0.02em; }
+    .brand p { font-size: 0.85rem; color: var(--muted); }
+
+    .top-actions { display: flex; gap: 10px; align-items: center; }
+
+    .btn-pill {
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-pill:hover { transform: translateY(-1px); border-color: var(--reactant); }
+
+    /* PROMINENT FACTOR HOTBAR */
+    .hotbar-wrap {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .hotbar-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      padding-left: 4px;
+    }
+
+    .factor-hotbar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .factor-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 14px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: var(--card-soft);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .factor-btn .num-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--border);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .factor-btn:hover {
+      border-color: #3b82f6;
+      transform: translateY(-2px);
+    }
+
+    .factor-btn.active {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border-color: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+    }
+
+    .factor-btn.active .num-badge {
+      background: rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+    }
+
+    .study-hotbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .study-btn {
+      padding: 9px 15px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--card-soft);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .study-btn:hover { border-color: var(--product); }
+
+    .study-btn.active {
+      background: var(--product);
+      border-color: var(--product);
+      color: #fff;
+    }
+
+    /* MAIN GRID */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    /* CHAMBER SCOREBOARD */
+    .chamber-scoreboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .chamber-box {
+      padding: 14px 18px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 2px solid transparent;
+      color: #fff;
+    }
+
+    .chamber-box.left { background: #2563eb; }
+    .chamber-box.right { background: #ea580c; }
+
+    .chamber-title {
+      font-size: 1.1rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+    }
+
+    .chamber-sub {
+      font-size: 0.78rem;
+      font-weight: 700;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    .chamber-right-side {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chamber-count {
+      font-size: 2.2rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .chamber-pct {
+      font-size: 0.75rem;
+      font-weight: 700;
+      opacity: 0.85;
+      text-align: right;
+    }
+
+    .dot-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #fff;
+      display: inline-block;
+    }
+
+    /* HOURGLASS CANVAS */
+    .canvas-wrap {
+      width: 100%;
+      height: 340px;
+      border-radius: 16px;
+      background: var(--card-soft);
+      border: 2px solid var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* SHIFT INDICATOR DIRECTLY BELOW HOURGLASS */
+    .shift-bar-below {
+      margin-top: 14px;
+      padding: 16px 20px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-size: 1.3rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-align: center;
+      border: 2.5px solid var(--border);
+      background: var(--card-soft);
+      transition: all 0.25s ease;
+    }
+
+    .shift-bar-below.state-left {
+      background: var(--reactant-soft);
+      border-color: var(--reactant);
+      color: var(--reactant);
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.22);
+    }
+
+    .shift-bar-below.state-right {
+      background: var(--product-soft);
+      border-color: var(--product);
+      color: var(--product);
+      box-shadow: 0 6px 18px rgba(234, 88, 12, 0.22);
+    }
+
+    .shift-bar-below.state-eq {
+      background: var(--eq-soft);
+      border-color: var(--eq);
+      color: var(--eq);
+    }
+
+    .shift-arrow { font-size: 1.65rem; }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+      justify-content: center;
+    }
+
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 13px; height: 13px; border-radius: 50%; display: inline-block; }
+
+    /* RANGE SLIDERS FOR PARTICLE COUNT, SIZE & SPEED */
+    .sliders-panel {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1.5px dashed var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .sliders-panel { grid-template-columns: 1fr; }
+    }
+
+    .slider-card {
+      background: var(--card-soft);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 13px;
+    }
+
+    .slider-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      gap: 6px;
+    }
+
+    .slider-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--reactant-soft);
+      color: var(--reactant);
+      font-weight: 900;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .slider-badge.size {
+      background: var(--eq-soft);
+      color: var(--eq);
+    }
+
+    .slider-badge.speed {
+      background: var(--product-soft);
+      color: var(--product);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]#sizeRange::-webkit-slider-thumb {
+      background: #059669;
+    }
+
+    input[type="range"]#speedRange::-webkit-slider-thumb {
+      background: #ea580c;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    /* CONTROLS PANEL */
+    .panel-title {
+      font-size: 1.3rem;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+
+    .panel-subtitle {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .equation-pill {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: var(--card-soft);
+      border: 1.5px solid var(--border);
+      font-weight: 800;
+      font-size: 0.96rem;
+      margin-bottom: 14px;
+    }
+
+    .mnemonic-chip {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: var(--product-soft);
+      color: var(--product);
+      font-size: 0.8rem;
+      font-weight: 900;
+    }
+
+    .submode-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .submode-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--card-soft);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .submode-btn.active {
+      border-color: var(--reactant);
+      background: var(--reactant-soft);
+      color: var(--reactant);
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .action-btn {
+      padding: 14px 12px;
+      border-radius: 14px;
+      border: none;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .action-btn:hover { transform: translateY(-2px); opacity: 0.95; }
+    .action-btn:active { transform: translateY(0); }
+
+    .btn-blue { background: #2563eb; }
+    .btn-blue-dark { background: #1e40af; }
+    .btn-orange { background: #ea580c; }
+    .btn-orange-dark { background: #9a3412; }
+    .btn-green { background: #059669; }
+    .btn-slate { background: #475569; }
+    .btn-full { grid-column: 1 / -1; }
+
+    .why-box {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--card-soft);
+      border-left: 5px solid var(--reactant);
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+
+    .why-box strong { display: block; font-size: 0.82rem; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+
+    /* STUDY SECTIONS */
+    .section-view { display: none; }
+    .section-view.active { display: block; }
+
+    .manual-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .chapter-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .chapter-card h3 { font-size: 1.05rem; font-weight: 800; margin-bottom: 6px; color: var(--reactant); }
+    .chapter-card p { font-size: 0.94rem; color: var(--text); }
+
+    /* QUIZ SECTION */
+    .quiz-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .quiz-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .quiz-badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--reactant-soft);
+      color: var(--reactant);
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .quiz-question {
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .quiz-opt-btn {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: var(--card-soft);
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .quiz-opt-btn:hover:not(:disabled) {
+      border-color: var(--reactant);
+      transform: translateX(3px);
+    }
+
+    .quiz-opt-btn.correct {
+      background: var(--eq-soft);
+      border-color: var(--eq);
+      color: var(--eq);
+    }
+
+    .quiz-opt-btn.wrong {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: #ef4444;
+      color: #ef4444;
+    }
+
+    /* CHEAT SHEET TABLE */
+    table.cheat-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.94rem;
+    }
+
+    table.cheat-table th, table.cheat-table td {
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      text-align: left;
+    }
+
+    table.cheat-table th {
+      background: var(--card-soft);
+      font-weight: 800;
+    }
+
+    /* MODAL POP-UP */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.68);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 9999;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      max-width: 460px;
+      width: 100%;
+      background: var(--card);
+      color: var(--text);
+      border: 2.5px solid var(--product);
+      border-radius: 22px;
+      padding: 26px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      animation: popIn 0.22s ease;
+    }
+
+    .modal-box.danger {
+      border-color: #ef4444;
+    }
+
+    .modal-box.solid-state {
+      border-color: #64748b;
+    }
+
+    .modal-box.freeze-state {
+      border-color: #38bdf8;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-icon { font-size: 2.8rem; margin-bottom: 8px; }
+    .modal-box h2 { font-size: 1.4rem; font-weight: 900; margin-bottom: 12px; color: var(--product); }
+    .modal-box.danger h2 { color: #ef4444; }
+    .modal-box.solid-state h2 { color: #64748b; }
+    .modal-box.freeze-state h2 { color: #0284c7; }
+
+    .modal-note-lines {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 20px;
+      line-height: 1.65;
+      background: var(--card-soft);
+      padding: 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+    }
+
+    .modal-ok-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 14px;
+      border: none;
+      background: var(--product);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .modal-box.danger .modal-ok-btn {
+      background: #ef4444;
+    }
+
+    .modal-box.solid-state .modal-ok-btn {
+      background: #64748b;
+    }
+
+    .modal-box.freeze-state .modal-ok-btn {
+      background: #0284c7;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <!-- TOP HEADER -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-logo">⇌</div>
+        <div>
+          <h1>EquilibriaLab</h1>
+          <p>Simple Horizontal Hourglass Simulator for Le Chatelier's Principle</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn-pill" id="resetBtn">↺ Reset Hourglass</button>
+        <button class="btn-pill" id="themeBtn">🌙 Dark Mode</button>
+      </div>
+    </div>
+
+    <!-- BIG APPARENT FACTOR HOTBAR -->
+    <div class="hotbar-wrap">
+      <div class="hotbar-label">Step 1 — Pick a Factor (Resets Simulation Automatically)</div>
+      <div class="factor-hotbar" id="factorHotbar">
+        <button class="factor-btn active" data-mode="concentration"><span class="num-badge">1</span>Concentration</button>
+        <button class="factor-btn" data-mode="pressure"><span class="num-badge">2</span>Pressure</button>
+        <button class="factor-btn" data-mode="volume"><span class="num-badge">3</span>Volume</button>
+        <button class="factor-btn" data-mode="inert"><span class="num-badge">4</span>Inert Gas</button>
+        <button class="factor-btn" data-mode="temperature"><span class="num-badge">5</span>Temperature</button>
+        <button class="factor-btn" data-mode="catalyst"><span class="num-badge">6</span>Catalyst</button>
+      </div>
+
+      <div class="study-hotbar">
+        <button class="study-btn" data-mode="challenge">🎯 Predict the Shift</button>
+        <button class="study-btn" data-mode="quiz">📝 Quiz</button>
+        <button class="study-btn" data-mode="manual">📘 Simple Manual</button>
+        <button class="study-btn" data-mode="cheatsheet">📋 Cheat Sheet</button>
+        <button class="study-btn" data-mode="glossary">🔤 Glossary</button>
+      </div>
+    </div>
+
+    <!-- MAIN SIMULATION VIEW -->
+    <div id="simSection" class="section-view active">
+      <div class="sim-grid">
+        <!-- LEFT: HORIZONTAL HOURGLASS WITH SCOREBOARD & SLIDERS -->
+        <div class="card">
+          <div class="chamber-scoreboard">
+            <div class="chamber-box left">
+              <div>
+                <div class="chamber-title">REACTANTS</div>
+                <div class="chamber-sub">LEFT SIDE</div>
+              </div>
+              <div class="chamber-right-side">
+                <div class="chamber-count" id="leftCount">5</div>
+                <div>
+                  <div class="chamber-pct" id="leftPct">50%</div>
+                  <div class="dot-indicator"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="chamber-box right">
+              <div>
+                <div class="chamber-title">PRODUCTS</div>
+                <div class="chamber-sub">RIGHT SIDE</div>
+              </div>
+              <div class="chamber-right-side">
+                <div>
+                  <div class="chamber-pct" id="rightPct">50%</div>
+                  <div class="dot-indicator"></div>
+                </div>
+                <div class="chamber-count" id="rightCount">5</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="hourglassCanvas"></canvas>
+          </div>
+
+          <!-- SHIFT STATUS DIRECTLY BELOW HOURGLASS -->
+          <div id="shiftBarBelow" class="shift-bar-below state-eq">
+            <span id="shiftArrow" class="shift-arrow">⇌</span>
+            <span id="shiftText">AT EQUILIBRIUM — NO SHIFT</span>
+          </div>
+
+          <div class="legend-row">
+            <span class="legend-item"><span class="dot" style="background:#2563eb"></span>Reactant (R)</span>
+            <span class="legend-item"><span class="dot" style="background:#ea580c"></span>Product (P)</span>
+            <span class="legend-item"><span class="dot" style="background:#64748b"></span>Inert Gas</span>
+            <span class="legend-item"><span class="dot" style="background:#eab308"></span>Heat</span>
+            <span class="legend-item"><span class="dot" style="background:#10b981"></span>Catalyst</span>
+          </div>
+
+          <!-- PARTICLE COUNT, SIZE & SPEED SLIDERS -->
+          <div class="sliders-panel">
+            <div class="slider-card">
+              <div class="slider-header">
+                <span>🔵 Count</span>
+                <span class="slider-badge" id="countRangeLabel">10 (max 30)</span>
+              </div>
+              <input type="range" id="countRange" min="4" max="30" step="2" value="10" />
+              <div class="slider-ticks"><span>4</span><span id="countMaxTick">Max 30</span></div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-header">
+                <span>⚪ Size</span>
+                <span class="slider-badge size" id="sizeRangeLabel">14px (max 24)</span>
+              </div>
+              <input type="range" id="sizeRange" min="8" max="24" step="1" value="14" />
+              <div class="slider-ticks"><span>8px</span><span id="sizeMaxTick">Max 24px</span></div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-header">
+                <span>⚡ Speed</span>
+                <span class="slider-badge speed" id="speedRangeLabel">1.0x</span>
+              </div>
+              <input type="range" id="speedRange" min="0.2" max="3.0" step="0.1" value="1.0" />
+              <div class="slider-ticks"><span>0.2x</span><span>3.0x</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: CONTROLS & SIMPLE EXPLANATION -->
+        <div class="card" id="controlsCard">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- QUIZ SECTION -->
+    <div id="quizSection" class="section-view">
+      <div class="card">
+        <div class="quiz-wrap" id="quizContainer">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- SIMPLE MANUAL -->
+    <div id="manualSection" class="section-view">
+      <div class="card">
+        <h2 class="panel-title">📘 Simple Study Manual</h2>
+        <p style="color:var(--muted); margin-bottom:14px;">Short rules for every factor.</p>
+        <div class="manual-grid">
+          <div class="chapter-card">
+            <h3>1. Le Chatelier's Rule</h3>
+            <p>When you disturb an equilibrium, the system shifts to undo your change.</p>
+          </div>
+          <div class="chapter-card">
+            <h3>2. Dynamic Equilibrium</h3>
+            <p>Forward and reverse speeds are equal. Amounts stay steady.</p>
+          </div>
+          <div class="chapter-card">
+            <h3>3. Concentration</h3>
+            <p>Add to one side, and it shifts away. Remove from one side, and it shifts toward it.</p>
+          </div>
+          <div class="chapter-card">
+            <h3>4. Pressure (Gases Only)</h3>
+            <p>Higher pressure shifts to the side with fewer gas moles. Lower pressure shifts to more gas moles.</p>
+          </div>
+          <div class="chapter-card">
+            <h3>5. Volume (Gases Only)</h3>
+            <p>Smaller volume raises pressure (shifts to fewer gas moles). Larger volume lowers pressure (shifts to more gas moles).</p>
+          </div>
+          <div class="chapter-card">
+            <h3>6. Inert Gas (Constant Volume)</h3>
+            <p>Partial pressures stay the same. No shift happens.</p>
+          </div>
+          <div class="chapter-card">
+            <h3>7. Inert Gas (Constant Pressure)</h3>
+            <p>The container expands, lowering partial pressures. Shifts to the side with more gas moles.</p>
+          </div>
+          <div class="chapter-card">
+            <h3>8. Temperature & K<sub>eq</sub></h3>
+            <p>Treat heat like a reactant or product. EX = exit (heat releases), EN = enter (heat absorbs). Only temperature changes K<sub>eq</sub>.</p>
+          </div>
+          <div class="chapter-card">
+            <h3>9. Catalyst</h3>
+            <p>Speeds up forward and reverse reactions equally. Reaches equilibrium faster with no shift.</p>
+          </div>
+          <div class="chapter-card">
+            <h3>10. Exam Tip</h3>
+            <p>Ignore solids (s) and liquids (l) when counting gas moles for pressure or volume changes.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FULL CHEAT SHEET -->
+    <div id="cheatsheetSection" class="section-view">
+      <div class="card">
+        <h2 class="panel-title">📋 Le Chatelier's Principle Quick-Reference Cheat Sheet</h2>
+        <p style="color:var(--muted); margin-bottom:10px;">Complete summary of disturbances, shifts, and equilibrium constant (K<sub>eq</sub>) effects. (EX = exit, EN = enter)</p>
+        <div style="overflow-x:auto;">
+          <table class="cheat-table">
+            <thead>
+              <tr>
+                <th>Disturbance / Stress</th>
+                <th>Direction of Equilibrium Shift</th>
+                <th>Effect on K<sub>eq</sub></th>
+                <th>Key Scientific Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Add Reactant</strong></td>
+                <td>Shifts <strong>RIGHT</strong> (→ Products)</td>
+                <td>No change</td>
+                <td>Consumes excess reactant to restore balance.</td>
+              </tr>
+              <tr>
+                <td><strong>Remove Reactant</strong></td>
+                <td>Shifts <strong>LEFT</strong> (← Reactants)</td>
+                <td>No change</td>
+                <td>Replaces removed reactant from products.</td>
+              </tr>
+              <tr>
+                <td><strong>Add Product</strong></td>
+                <td>Shifts <strong>LEFT</strong> (← Reactants)</td>
+                <td>No change</td>
+                <td>Consumes excess product to restore balance.</td>
+              </tr>
+              <tr>
+                <td><strong>Remove Product</strong></td>
+                <td>Shifts <strong>RIGHT</strong> (→ Products)</td>
+                <td>No change</td>
+                <td>Replaces removed product from reactants.</td>
+              </tr>
+              <tr>
+                <td><strong>Increase Pressure</strong> (or Decrease Volume)</td>
+                <td>Shifts toward side with <strong>FEWER moles of gas</strong></td>
+                <td>No change</td>
+                <td>Reduces total number of gas molecules to relieve pressure.</td>
+              </tr>
+              <tr>
+                <td><strong>Decrease Pressure</strong> (or Increase Volume)</td>
+                <td>Shifts toward side with <strong>MORE moles of gas</strong></td>
+                <td>No change</td>
+                <td>Increases total number of gas molecules to fill space.</td>
+              </tr>
+              <tr>
+                <td><strong>Pressure / Volume Change (Equal Gas Moles)</strong></td>
+                <td><strong>NO SHIFT</strong></td>
+                <td>No change</td>
+                <td>Both sides are affected equally by pressure changes.</td>
+              </tr>
+              <tr>
+                <td><strong>Add Inert Gas at Constant Volume</strong></td>
+                <td><strong>NO SHIFT</strong></td>
+                <td>No change</td>
+                <td>Total pressure rises, but partial pressures of reacting gases stay constant.</td>
+              </tr>
+              <tr>
+                <td><strong>Add Inert Gas at Constant Pressure</strong></td>
+                <td>Shifts toward side with <strong>MORE moles of gas</strong></td>
+                <td>No change</td>
+                <td>Volume expands to keep pressure constant, lowering partial pressures.</td>
+              </tr>
+              <tr>
+                <td><strong>Increase Temperature (Exothermic, EX = exit)</strong></td>
+                <td>Shifts <strong>LEFT</strong> (← Reactants)</td>
+                <td><strong>Decreases</strong></td>
+                <td>Heat exits reaction; adding heat drives the reverse reaction.</td>
+              </tr>
+              <tr>
+                <td><strong>Decrease Temperature (Exothermic, EX = exit)</strong></td>
+                <td>Shifts <strong>RIGHT</strong> (→ Products)</td>
+                <td><strong>Increases</strong></td>
+                <td>Removing heat favors the heat-exiting forward reaction.</td>
+              </tr>
+              <tr>
+                <td><strong>Increase Temperature (Endothermic, EN = enter)</strong></td>
+                <td>Shifts <strong>RIGHT</strong> (→ Products)</td>
+                <td><strong>Increases</strong></td>
+                <td>Heat enters reaction; adding heat drives the forward reaction.</td>
+              </tr>
+              <tr>
+                <td><strong>Decrease Temperature (Endothermic, EN = enter)</strong></td>
+                <td>Shifts <strong>LEFT</strong> (← Reactants)</td>
+                <td><strong>Decreases</strong></td>
+                <td>Removing heat favors the reverse reaction.</td>
+              </tr>
+              <tr>
+                <td><strong>Add a Catalyst</strong></td>
+                <td><strong>NO SHIFT</strong></td>
+                <td>No change</td>
+                <td>Lowers activation energy equally for forward and reverse reactions; equilibrium is reached faster.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- GLOSSARY -->
+    <div id="glossarySection" class="section-view">
+      <div class="card">
+        <h2 class="panel-title">🔤 Simple Glossary</h2>
+        <div class="manual-grid" style="margin-top:12px;">
+          <div class="chapter-card"><h3>Reversible Reaction (⇌)</h3><p>A reaction that goes forward and backward at the same time.</p></div>
+          <div class="chapter-card"><h3>Dynamic Equilibrium</h3><p>Forward rate equals reverse rate. Particle counts stay constant.</p></div>
+          <div class="chapter-card"><h3>Exothermic (EX = exit)</h3><p>Heat exits the system. Heat is written on the right (product) side.</p></div>
+          <div class="chapter-card"><h3>Endothermic (EN = enter)</h3><p>Heat enters the system. Heat is written on the left (reactant) side.</p></div>
+          <div class="chapter-card"><h3>Inert Gas</h3><p>An unreactive gas (like Helium or Argon) that does not join the reaction.</p></div>
+          <div class="chapter-card"><h3>Catalyst</h3><p>Speeds up reaching equilibrium without shifting the balance.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONE-TIME TEMPERATURE DISCLAIMER POP-UP -->
+  <div class="modal-backdrop" id="tempModal">
+    <div class="modal-box">
+      <div class="modal-icon">🌡️</div>
+      <h2>TAKE NOTE!!</h2>
+      <div class="modal-note-lines">
+        EXothermic: Heat is at reactant side (left side) <span class="mnemonic-chip">EX = exit</span><br />
+        ENdothermic: Heat is at product side (right side) <span class="mnemonic-chip">EN = enter</span>
+      </div>
+      <button class="modal-ok-btn" id="tempModalOk">OK</button>
+    </div>
+  </div>
+
+  <!-- OVERLOAD / SOLID / GONE / MELTED / FROZEN / EXPLODED POP-UP -->
+  <div class="modal-backdrop" id="eventModal">
+    <div class="modal-box" id="eventModalBox">
+      <div class="modal-icon" id="eventModalIcon">💥</div>
+      <h2 id="eventModalTitle">HOURGLASS EXPLODED!</h2>
+      <div class="modal-note-lines" id="eventModalMessage">
+        Too many catalysts made the particles move way too fast!
+      </div>
+      <button class="modal-ok-btn" id="eventTryAgainBtn">Try Again?</button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // STATE & ONE-TIME POP-UP TRACKER
+    // ==========================================
+    let currentMode = 'concentration';
+    let subMode = 'fewerProducts';
+    let inertMode = 'constVol';
+    let tempMode = 'exo';
+
+    // Smooth animated vessel scale (target vs current for expansion/compression animation)
+    let targetVesselScale = 1.0;
+    let currentVesselScale = 1.0;
+    let pressurePulse = 0;
+
+    // Disturbance counters & failure states
+    let pressurePushCount = 0;
+    const PRESSURE_SPAM_LIMIT = 10; // >10 times triggers hourglass gone
+    let volumeExpandCount = 0;
+    const VOLUME_EXPAND_LIMIT = 6;
+    const CONCENTRATION_SOLID_LIMIT = 26;
+
+    // Temperature silent thresholds (>10 clicks melts or freezes)
+    let heatUpCount = 0;
+    let coolDownCount = 0;
+    const TEMP_EXTREME_LIMIT = 10;
+
+    let hourglassSolid = false;
+    let hourglassGone = false;
+    let hourglassMelted = false;
+    let hourglassFrozen = false;
+    let exploded = false;
+    let explosionSparks = [];
+
+    let catalystCount = 0;
+    const EXPLOSION_CATALYST_LIMIT = 6;
+
+    let shiftTimer = null;
+    let tempModalShownThisVisit = false;
+    let lastExchangeTime = 0;
+
+    // Default balanced particle count, size & speed
+    let baseParticleCount = 10;
+    let userParticleRadius = 14;
+    let userSpeedMultiplier = 1.0;
+
+    const particles = [];
+    const canvas = document.getElementById('hourglassCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Challenge scenarios
+    const challenges = [
+      { eq: 'N₂(g) + 3H₂(g) ⇌ 2NH₃(g) + Heat', change: 'Add more N₂ gas', ans: 'RIGHT', why: 'Adding a reactant shifts equilibrium RIGHT to use it up.' },
+      { eq: 'N₂(g) + 3H₂(g) ⇌ 2NH₃(g) + Heat', change: 'Increase Pressure (fewer gas moles on right)', ans: 'RIGHT', why: 'Higher pressure favors the side with fewer gas moles (Right).' },
+      { eq: 'N₂(g) + 3H₂(g) ⇌ 2NH₃(g) + Heat', change: 'Increase Temperature', ans: 'LEFT', why: 'Adding heat shifts away from the heat side.' },
+      { eq: 'N₂O₄(g) + Heat ⇌ 2NO₂(g)', change: 'Increase Volume (more gas moles on right)', ans: 'RIGHT', why: 'Larger volume lowers pressure, favoring more gas moles (Right).' },
+      { eq: 'H₂(g) + I₂(g) ⇌ 2HI(g)', change: 'Increase Pressure (equal gas moles)', ans: 'NONE', why: 'Both sides have equal gas moles, so pressure causes NO SHIFT.' },
+      { eq: 'N₂(g) + 3H₂(g) ⇌ 2NH₃(g)', change: 'Add Helium (inert gas) at Constant Volume', ans: 'NONE', why: 'Partial pressures stay unchanged at constant volume: NO SHIFT.' },
+      { eq: '2SO₂(g) + O₂(g) ⇌ 2SO₃(g)', change: 'Add a Platinum Catalyst', ans: 'NONE', why: 'A catalyst speeds up both directions equally: NO SHIFT.' }
+    ];
+    let currentChallenge = challenges[0];
+
+    // Quiz data
+    const quizQuestions = [
+      {
+        q: '1. What does Le Chatelier’s Principle state when a system at equilibrium is disturbed?',
+        opts: [
+          'The reaction stops completely',
+          'The system shifts to partially counteract or undo the disturbance',
+          'The equilibrium constant Keq always increases',
+          'All reactants turn into solids'
+        ],
+        ans: 1,
+        exp: 'A system at dynamic equilibrium always shifts in the direction that opposes the applied stress.'
+      },
+      {
+        q: '2. In A(g) + B(g) ⇌ C(g), what happens if you add more A(g)?',
+        opts: [
+          'Shifts LEFT toward reactants',
+          'No shift occurs',
+          'Shifts RIGHT toward products',
+          'Keq decreases'
+        ],
+        ans: 2,
+        exp: 'Adding a reactant increases its concentration, so the equilibrium shifts RIGHT to consume the excess A.'
+      },
+      {
+        q: '3. For N₂(g) + 3H₂(g) ⇌ 2NH₃(g), increasing pressure shifts equilibrium:',
+        opts: [
+          'RIGHT (from 4 moles of gas to 2 moles of gas)',
+          'LEFT (from 2 moles of gas to 4 moles of gas)',
+          'No shift',
+          'Only if a catalyst is present'
+        ],
+        ans: 0,
+        exp: 'Higher pressure favors the side with fewer moles of gas (2 moles on the right vs 4 moles on the left).'
+      },
+      {
+        q: '4. What happens when volume is increased for H₂(g) + I₂(g) ⇌ 2HI(g)?',
+        opts: [
+          'Shifts RIGHT',
+          'Shifts LEFT',
+          'NO SHIFT (2 gas moles on both sides)',
+          'The reaction reverses permanently'
+        ],
+        ans: 2,
+        exp: 'Both sides have 2 moles of gas, so pressure and volume changes cause no shift.'
+      },
+      {
+        q: '5. Adding Helium (an inert gas) at CONSTANT VOLUME causes:',
+        opts: [
+          'Shift RIGHT',
+          'Shift LEFT',
+          'NO SHIFT (partial pressures of reactants and products stay unchanged)',
+          'Increase in Keq'
+        ],
+        ans: 2,
+        exp: 'At constant volume, adding an inert gas does not change the partial pressures of the reacting gases.'
+      },
+      {
+        q: '6. Adding an inert gas at CONSTANT PRESSURE causes the system to shift toward:',
+        opts: [
+          'The side with FEWER moles of gas',
+          'The side with MORE moles of gas',
+          'Neither side',
+          'The solid phase'
+        ],
+        ans: 1,
+        exp: 'At constant pressure, the vessel expands, lowering partial pressures and favoring the side with more gas moles.'
+      },
+      {
+        q: '7. Which factor is the ONLY one that changes the value of the equilibrium constant (Keq)?',
+        opts: [
+          'Concentration',
+          'Pressure',
+          'Catalyst',
+          'Temperature'
+        ],
+        ans: 3,
+        exp: 'Temperature changes the forward and reverse rate constants unequally, changing Keq.'
+      },
+      {
+        q: '8. In an EXOTHERMIC reaction (EX = exit), increasing the temperature will:',
+        opts: [
+          'Shift RIGHT and increase Keq',
+          'Shift LEFT and decrease Keq',
+          'Cause no shift',
+          'Speed up only the forward reaction'
+        ],
+        ans: 1,
+        exp: 'Heat is on the product side; adding heat pushes the equilibrium LEFT and lowers Keq.'
+      },
+      {
+        q: '9. In an ENDOTHERMIC reaction (EN = enter), increasing the temperature will:',
+        opts: [
+          'Shift RIGHT and increase Keq',
+          'Shift LEFT and decrease Keq',
+          'Have no effect on Keq',
+          'Remove all products'
+        ],
+        ans: 0,
+        exp: 'Heat enters on the reactant side; adding heat drives the reaction RIGHT and raises Keq.'
+      },
+      {
+        q: '10. How does adding a catalyst affect a reversible reaction at equilibrium?',
+        opts: [
+          'Shifts equilibrium RIGHT',
+          'Shifts equilibrium LEFT',
+          'No shift; it speeds up forward and reverse reactions equally',
+          'Increases the yield of products'
+        ],
+        ans: 2,
+        exp: 'A catalyst lowers activation energy equally in both directions, reaching equilibrium faster without shifting position.'
+      }
+    ];
+    let quizIndex = 0;
+    let quizScore = 0;
+    let quizAnswered = false;
+
+    // ==========================================
+    // MUTUAL LIMITING: PARTICLE SIZE <-> COUNT
+    // ==========================================
+    function getMaxCountForRadius(radius) {
+      // Larger radius -> lower max particle count so they never crowd outside
+      const maxC = Math.floor(38 - radius * 1.15);
+      const evenMax = maxC % 2 === 0 ? maxC : maxC - 1;
+      return Math.max(6, Math.min(30, evenMax));
+    }
+
+    function getMaxRadiusForCount(count) {
+      // Higher count -> lower max radius so particles stay neatly inside the hourglass
+      const maxR = Math.floor(29 - count * 0.55);
+      return Math.max(9, Math.min(24, maxR));
+    }
+
+    function syncSizeAndCountLimits() {
+      const countSlider = document.getElementById('countRange');
+      const sizeSlider = document.getElementById('sizeRange');
+
+      const rCount = particles.filter(p => p.type === 'R').length;
+      const pCount = particles.filter(p => p.type === 'P').length;
+      const currentTotal = Math.max(4, rCount + pCount);
+
+      const allowedMaxRadius = getMaxRadiusForCount(currentTotal);
+      if (userParticleRadius > allowedMaxRadius) {
+        userParticleRadius = allowedMaxRadius;
+      }
+
+      const allowedMaxCount = getMaxCountForRadius(userParticleRadius);
+
+      countSlider.max = allowedMaxCount;
+      sizeSlider.max = allowedMaxRadius;
+
+      document.getElementById('countMaxTick').textContent = `Max ${allowedMaxCount}`;
+      document.getElementById('sizeMaxTick').textContent = `Max ${allowedMaxRadius}px`;
+
+      sizeSlider.value = userParticleRadius;
+      document.getElementById('sizeRangeLabel').textContent = `${userParticleRadius}px (max ${allowedMaxRadius})`;
+      document.getElementById('countRangeLabel').textContent = `${currentTotal} (max ${allowedMaxCount})`;
+
+      // Apply radius to all existing particles (clamped to vessel scale)
+      for (const p of particles) {
+        p.r = p.type === 'heat' || p.type === 'cat'
+          ? Math.max(8, userParticleRadius - 2)
+          : userParticleRadius;
+      }
+    }
+
+    // ==========================================
+    // MODAL HELPER
+    // ==========================================
+    function openEventModal(styleClass, icon, title, message) {
+      const box = document.getElementById('eventModalBox');
+      box.classList.remove('danger', 'solid-state', 'freeze-state');
+      if (styleClass) box.classList.add(styleClass);
+      document.getElementById('eventModalIcon').textContent = icon;
+      document.getElementById('eventModalTitle').textContent = title;
+      document.getElementById('eventModalMessage').textContent = message;
+      document.getElementById('eventModal').classList.add('open');
+    }
+
+    // ==========================================
+    // PARTICLE ENGINE WITH TRUE NECK FLOW & SLIDERS
+    // ==========================================
+    function spawnParticle(type, side) {
+      const w = canvas.width || 800;
+      const h = canvas.height || 340;
+      const mid = w / 2;
+      const r = type === 'heat' || type === 'cat'
+        ? Math.max(8, userParticleRadius - 2)
+        : userParticleRadius;
+
+      let x;
+      if (side === 'left') x = 85 + Math.random() * Math.max(30, mid - 165);
+      else if (side === 'right') x = mid + 85 + Math.random() * Math.max(30, mid - 165);
+      else x = mid - 16 + Math.random() * 32;
+
+      const y = 90 + Math.random() * Math.max(40, h - 180);
+      const speed = 1.75;
+      const angle = Math.random() * Math.PI * 2;
+
+      return {
+        type,          // 'R', 'P', 'inert', 'heat', 'cat'
+        targetSide: side,
+        crossing: false,
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r
+      };
+    }
+
+    function resetSimulation() {
+      particles.length = 0;
+      explosionSparks = [];
+      exploded = false;
+      hourglassSolid = false;
+      hourglassGone = false;
+      hourglassMelted = false;
+      hourglassFrozen = false;
+      pressurePushCount = 0;
+      volumeExpandCount = 0;
+      heatUpCount = 0;
+      coolDownCount = 0;
+      catalystCount = 0;
+      targetVesselScale = 1.0;
+      currentVesselScale = 1.0;
+      pressurePulse = 0;
+      document.getElementById('eventModal').classList.remove('open');
+
+      const allowedMaxCount = getMaxCountForRadius(userParticleRadius);
+      const safeTotal = Math.min(baseParticleCount, allowedMaxCount);
+      const half = Math.max(2, Math.floor(safeTotal / 2));
+
+      for (let i = 0; i < half; i++) particles.push(spawnParticle('R', 'left'));
+      for (let i = 0; i < half; i++) particles.push(spawnParticle('P', 'right'));
+
+      setShiftStatus('NONE', 'AT EQUILIBRIUM — NO SHIFT');
+      updateCounts();
+    }
+
+    function isSimulationLocked() {
+      return exploded || hourglassSolid || hourglassGone || hourglassMelted || hourglassFrozen;
+    }
+
+    function adjustParticleCountLive(requestedTotal) {
+      if (isSimulationLocked()) return;
+      const allowedMaxCount = getMaxCountForRadius(userParticleRadius);
+      const newTotal = Math.min(requestedTotal, allowedMaxCount);
+      baseParticleCount = newTotal;
+
+      let rList = particles.filter(p => p.type === 'R');
+      let pList = particles.filter(p => p.type === 'P');
+      let currentTotal = rList.length + pList.length;
+
+      while (currentTotal < newTotal) {
+        if (rList.length <= pList.length) {
+          const np = spawnParticle('R', 'left');
+          particles.push(np);
+          rList.push(np);
+        } else {
+          const np = spawnParticle('P', 'right');
+          particles.push(np);
+          pList.push(np);
+        }
+        currentTotal++;
+      }
+
+      while (currentTotal > newTotal && currentTotal > 2) {
+        if (rList.length >= pList.length && rList.length > 1) {
+          const rem = rList.pop();
+          particles.splice(particles.indexOf(rem), 1);
+        } else if (pList.length > 1) {
+          const rem = pList.pop();
+          particles.splice(particles.indexOf(rem), 1);
+        } else {
+          break;
+        }
+        currentTotal--;
+      }
+
+      updateCounts();
+    }
+
+    function adjustParticleSizeLive(requestedRadius) {
+      if (isSimulationLocked()) return;
+      userParticleRadius = requestedRadius;
+
+      // Enforce mutual limit: if current count exceeds max allowed for this new size, trim down
+      const allowedMaxCount = getMaxCountForRadius(userParticleRadius);
+      const rList = particles.filter(p => p.type === 'R');
+      const pList = particles.filter(p => p.type === 'P');
+      if (rList.length + pList.length > allowedMaxCount) {
+        adjustParticleCountLive(allowedMaxCount);
+      } else {
+        updateCounts();
+      }
+    }
+
+    function updateCounts() {
+      const rCount = particles.filter(p => p.type === 'R').length;
+      const pCount = particles.filter(p => p.type === 'P').length;
+      const total = rCount + pCount || 1;
+      const rPct = Math.round((rCount / total) * 100);
+      const pPct = 100 - rPct;
+
+      document.getElementById('leftCount').textContent = rCount;
+      document.getElementById('rightCount').textContent = pCount;
+      document.getElementById('leftPct').textContent = rPct + '%';
+      document.getElementById('rightPct').textContent = pPct + '%';
+
+      syncSizeAndCountLimits();
+      const allowedMaxCount = getMaxCountForRadius(userParticleRadius);
+      document.getElementById('countRange').value = Math.min(allowedMaxCount, Math.max(4, rCount + pCount));
+    }
+
+    function setShiftStatus(dir, label) {
+      const bar = document.getElementById('shiftBarBelow');
+      const arrow = document.getElementById('shiftArrow');
+      const text = document.getElementById('shiftText');
+
+      bar.classList.remove('state-left', 'state-right', 'state-eq');
+      if (dir === 'LEFT') {
+        bar.classList.add('state-left');
+        arrow.textContent = '⬅️';
+      } else if (dir === 'RIGHT') {
+        bar.classList.add('state-right');
+        arrow.textContent = '➡️';
+      } else {
+        bar.classList.add('state-eq');
+        arrow.textContent = '⇌';
+      }
+      text.textContent = label;
+
+      clearTimeout(shiftTimer);
+      if (dir !== 'NONE') {
+        shiftTimer = setTimeout(() => {
+          if (isSimulationLocked()) return;
+          bar.classList.remove('state-left', 'state-right');
+          bar.classList.add('state-eq');
+          arrow.textContent = '⇌';
+          text.textContent = 'NEW EQUILIBRIUM REACHED';
+        }, 7500);
+      }
+    }
+
+    function sendParticleAcross(p, toSide) {
+      const centerY = (canvas.height || 340) / 2;
+      p.crossing = true;
+      p.targetSide = toSide;
+      p.nextType = toSide === 'right' ? 'P' : 'R';
+
+      const dirX = toSide === 'right' ? 1 : -1;
+      p.vx = dirX * 3.4;
+      p.vy = (centerY - p.y) * 0.04;
+    }
+
+    function shiftParticles(direction, amount = 1) {
+      if (isSimulationLocked()) return;
+      if (direction === 'RIGHT') {
+        const candidates = particles.filter(p => p.type === 'R' && !p.crossing);
+        for (let i = 0; i < Math.min(amount, candidates.length); i++) {
+          sendParticleAcross(candidates[i], 'right');
+        }
+      } else if (direction === 'LEFT') {
+        const candidates = particles.filter(p => p.type === 'P' && !p.crossing);
+        for (let i = 0; i < Math.min(amount, candidates.length); i++) {
+          sendParticleAcross(candidates[i], 'left');
+        }
+      }
+    }
+
+    function triggerDynamicSwap() {
+      if (isSimulationLocked()) return;
+      const rCand = particles.find(p => p.type === 'R' && !p.crossing);
+      const pCand = particles.find(p => p.type === 'P' && !p.crossing);
+      if (rCand && pCand) {
+        sendParticleAcross(rCand, 'right');
+        sendParticleAcross(pCand, 'left');
+      }
+    }
+
+    // ==========================================
+    // FAILURE STATE TRIGGERS
+    // ==========================================
+    function triggerSolidHourglass() {
+      hourglassSolid = true;
+      setShiftStatus('NONE', '🪨 HOURGLASS TURNED SOLID!');
+      setWhy('Too much concentration! The hourglass solidified and turned grey.');
+      setTimeout(() => {
+        openEventModal(
+          'solid-state',
+          '🪨',
+          'THE HOURGLASS HAS TURNED SOLID!',
+          'You added way too much concentration, so the hourglass turned solid grey and froze. Try again?'
+        );
+      }, 300);
+    }
+
+    function triggerHourglassGone() {
+      hourglassGone = true;
+      setShiftStatus('NONE', '👻 THE HOURGLASS IS GONE!');
+      setWhy('Too much pressure! The hourglass shrank away and disappeared.');
+      setTimeout(() => {
+        openEventModal(
+          'danger',
+          '👻',
+          'THE HOURGLASS IS GONE!',
+          'You pushed too much pressure and the hourglass disappeared completely. Try again?'
+        );
+      }, 300);
+    }
+
+    function triggerHourglassMelted() {
+      hourglassMelted = true;
+      setShiftStatus('NONE', '🫠 THE HOURGLASS MELTED!');
+      setWhy('Too much heat! The glass hourglass melted from extreme temperature.');
+      setTimeout(() => {
+        openEventModal(
+          '',
+          '🫠',
+          'THE HOURGLASS MELTED!',
+          'The temperature got way too hot and the hourglass melted! Try again?'
+        );
+      }, 320);
+    }
+
+    function triggerHourglassFrozen() {
+      hourglassFrozen = true;
+      setShiftStatus('NONE', '🧊 THE HOURGLASS FROZE!');
+      setWhy('Too cold! The hourglass froze solid in ice.');
+      setTimeout(() => {
+        openEventModal(
+          'freeze-state',
+          '🧊',
+          'THE HOURGLASS FROZE!',
+          'The temperature dropped way too low and the hourglass froze solid! Try again?'
+        );
+      }, 320);
+    }
+
+    function triggerHourglassExplosion(reasonText) {
+      exploded = true;
+      const w = canvas.width || 800;
+      const h = canvas.height || 340;
+      const mid = w / 2;
+      const centerY = h / 2;
+      const colors = ['#2563eb', '#ea580c', '#10b981', '#eab308', '#ef4444', '#f8fafc'];
+
+      for (let i = 0; i < 65; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2.5 + Math.random() * 8.5;
+        explosionSparks.push({
+          x: mid + (Math.random() - 0.5) * 90,
+          y: centerY + (Math.random() - 0.5) * 60,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          r: 4 + Math.random() * 8,
+          color: colors[i % colors.length],
+          alpha: 1
+        });
+      }
+
+      setShiftStatus('NONE', '💥 HOURGLASS EXPLODED!');
+      setTimeout(() => {
+        openEventModal('danger', '💥', 'HOURGLASS EXPLODED!', reasonText);
+      }, 420);
+    }
+
+    // ==========================================
+    // CANVAS RENDERING & STRICT BOUNDARY CLAMPING
+    // ==========================================
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width > 50 ? rect.width : 800;
+      canvas.height = rect.height > 50 ? rect.height : 340;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function getHourglassBounds(x, w, h, scale = currentVesselScale) {
+      const mid = w / 2;
+      const distFromMid = Math.abs(x - mid);
+      const halfSpan = (w * 0.44) * Math.min(1.14, Math.max(0.18, scale));
+      const norm = Math.min(1, distFromMid / Math.max(1, halfSpan));
+      const neckHalf = Math.max(18, 44 * Math.min(1, scale * 1.1));
+      const bulbHalf = (h * 0.42) * Math.min(1.16, Math.max(0.18, scale));
+      const halfH = neckHalf + (bulbHalf - neckHalf) * Math.pow(norm, 0.72);
+      return {
+        top: h / 2 - halfH,
+        bottom: h / 2 + halfH,
+        left: mid - halfSpan,
+        right: mid + halfSpan,
+        neckHalf
+      };
+    }
+
+    function drawHourglass(timestamp) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const mid = w / 2;
+      const centerY = h / 2;
+
+      // Smoothly animate expansion & compression of hourglass
+      currentVesselScale += (targetVesselScale - currentVesselScale) * 0.14;
+      if (Math.abs(pressurePulse) > 0.01) {
+        pressurePulse *= 0.9;
+      } else {
+        pressurePulse = 0;
+      }
+
+      const bEdge = getHourglassBounds(mid - (w * 0.44 * currentVesselScale), w, h, currentVesselScale);
+      const neckHalf = bEdge.neckHalf;
+
+      const catalystSpeedBoost = 1 + catalystCount * 0.55;
+      const totalSpeedFactor = catalystSpeedBoost * userSpeedMultiplier;
+
+      if (!isSimulationLocked()) {
+        const swapInterval = Math.max(250, 2800 / totalSpeedFactor);
+        if (timestamp - lastExchangeTime > swapInterval) {
+          lastExchangeTime = timestamp;
+          triggerDynamicSwap();
+        }
+      }
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (hourglassGone) {
+        ctx.save();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 16px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Hourglass disappeared from excessive pressure', mid, centerY);
+        ctx.restore();
+        requestAnimationFrame(drawHourglass);
+        return;
+      }
+
+      if (hourglassMelted) {
+        // Draw melted glass puddle at bottom
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(mid, h - 42, w * 0.38, 28, 0, 0, Math.PI * 2);
+        const meltGrad = ctx.createLinearGradient(mid - w * 0.35, h - 60, mid + w * 0.35, h - 20);
+        meltGrad.addColorStop(0, '#f97316');
+        meltGrad.addColorStop(0.5, '#eab308');
+        meltGrad.addColorStop(1, '#ea580c');
+        ctx.fillStyle = meltGrad;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#fb923c';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ea580c';
+        ctx.font = '900 18px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🫠 MELTED INTO MOLTEN GLASS', mid, centerY - 10);
+        ctx.restore();
+        requestAnimationFrame(drawHourglass);
+        return;
+      }
+
+      if (!exploded) {
+        // Subtle compression/expansion aura ring
+        if (Math.abs(pressurePulse) > 0.05) {
+          ctx.save();
+          ctx.strokeStyle = pressurePulse > 0 ? 'rgba(37, 99, 235, 0.45)' : 'rgba(234, 88, 12, 0.45)';
+          ctx.lineWidth = 5;
+          ctx.strokeRect(10, 10, w - 20, h - 20);
+          ctx.restore();
+        }
+
+        // Left bulb
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(bEdge.left, bEdge.top);
+        ctx.quadraticCurveTo(mid - 60 * currentVesselScale, bEdge.top, mid, centerY - neckHalf);
+        ctx.lineTo(mid, centerY + neckHalf);
+        ctx.quadraticCurveTo(mid - 60 * currentVesselScale, bEdge.bottom, bEdge.left, bEdge.bottom);
+        ctx.closePath();
+        ctx.fillStyle = hourglassFrozen
+          ? 'rgba(56, 189, 248, 0.38)'
+          : hourglassSolid
+            ? '#64748b'
+            : 'rgba(37, 99, 235, 0.08)';
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = hourglassFrozen ? '#0284c7' : hourglassSolid ? '#475569' : '#3b82f6';
+        ctx.stroke();
+        ctx.restore();
+
+        // Right bulb
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(bEdge.right, bEdge.top);
+        ctx.quadraticCurveTo(mid + 60 * currentVesselScale, bEdge.top, mid, centerY - neckHalf);
+        ctx.lineTo(mid, centerY + neckHalf);
+        ctx.quadraticCurveTo(mid + 60 * currentVesselScale, bEdge.bottom, bEdge.right, bEdge.bottom);
+        ctx.closePath();
+        ctx.fillStyle = hourglassFrozen
+          ? 'rgba(56, 189, 248, 0.38)'
+          : hourglassSolid
+            ? '#64748b'
+            : 'rgba(249, 115, 22, 0.08)';
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = hourglassFrozen ? '#0284c7' : hourglassSolid ? '#475569' : '#f97316';
+        ctx.stroke();
+        ctx.restore();
+
+        // Center dashed neck line
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(mid, centerY - neckHalf);
+        ctx.lineTo(mid, centerY + neckHalf);
+        ctx.strokeStyle = hourglassFrozen ? '#0284c7' : hourglassSolid ? '#334155' : '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        // Update & draw particles (frozen when solid or frozen)
+        for (const p of particles) {
+          // Ensure drawn radius never exceeds neckHalf - 4 so particles never poke outside glass
+          const effectiveR = Math.min(p.r, Math.max(6, neckHalf - 4));
+
+          if (!hourglassSolid && !hourglassFrozen) {
+            if (p.crossing) {
+              const dirX = p.targetSide === 'right' ? 1 : -1;
+              p.vx = dirX * Math.min(11, 3.2 * totalSpeedFactor);
+              p.vy += (centerY - p.y) * 0.08 * Math.min(2.5, totalSpeedFactor);
+              p.vy *= 0.82;
+              p.x += p.vx;
+              p.y += p.vy;
+
+              if ((p.targetSide === 'right' && p.x >= mid) || (p.targetSide === 'left' && p.x <= mid)) {
+                if (p.nextType && p.type !== p.nextType) {
+                  p.type = p.nextType;
+                  updateCounts();
+                }
+              }
+
+              if ((p.targetSide === 'right' && p.x > mid + 55) || (p.targetSide === 'left' && p.x < mid - 55)) {
+                p.crossing = false;
+                p.vx = dirX * 1.6;
+                p.vy = (Math.random() - 0.5) * 2.4;
+              }
+            } else {
+              p.x += p.vx * totalSpeedFactor;
+              p.y += p.vy * totalSpeedFactor;
+
+              if (p.targetSide === 'neck') {
+                p.vx += (mid - p.x) * 0.02;
+                p.vy += (centerY - p.y) * 0.02;
+              }
+
+              const maxV = Math.min(10, 2.1 * catalystSpeedBoost);
+              p.vx = Math.max(-maxV, Math.min(maxV, p.vx));
+              p.vy = Math.max(-maxV, Math.min(maxV, p.vy));
+
+              if (p.targetSide === 'left' && p.x > mid - effectiveR - 4) {
+                p.x = mid - effectiveR - 4;
+                p.vx = -Math.abs(p.vx);
+              }
+              if (p.targetSide === 'right' && p.x < mid + effectiveR + 4) {
+                p.x = mid + effectiveR + 4;
+                p.vx = Math.abs(p.vx);
+              }
+            }
+
+            // Strict outer & curved-wall containment so particles NEVER escape the hourglass
+            const bounds = getHourglassBounds(p.x, w, h, currentVesselScale);
+            const padX = effectiveR + 8;
+            const padY = effectiveR + 6;
+            if (p.x < bounds.left + padX) {
+              p.x = bounds.left + padX;
+              p.vx = Math.abs(p.vx);
+            }
+            if (p.x > bounds.right - padX) {
+              p.x = bounds.right - padX;
+              p.vx = -Math.abs(p.vx);
+            }
+            const reBounds = getHourglassBounds(p.x, w, h, currentVesselScale);
+            if (p.y < reBounds.top + padY) {
+              p.y = reBounds.top + padY;
+              p.vy = Math.abs(p.vy);
+            }
+            if (p.y > reBounds.bottom - padY) {
+              p.y = reBounds.bottom - padY;
+              p.vy = -Math.abs(p.vy);
+            }
+          }
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, effectiveR, 0, Math.PI * 2);
+          let fill = hourglassFrozen ? '#38bdf8' : hourglassSolid ? '#475569' : '#2563eb', text = 'R';
+          if (p.type === 'P') { fill = hourglassFrozen ? '#0284c7' : hourglassSolid ? '#475569' : '#ea580c'; text = 'P'; }
+          else if (p.type === 'inert') { fill = '#64748b'; text = 'He'; }
+          else if (p.type === 'heat') { fill = '#eab308'; text = '🔥'; }
+          else if (p.type === 'cat') { fill = '#10b981'; text = 'Cat'; }
+
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `bold ${Math.max(9, Math.round(effectiveR * 0.78))}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, p.x, p.y);
+        }
+      } else {
+        // Draw explosion burst sparks
+        for (const s of explosionSparks) {
+          s.x += s.vx;
+          s.y += s.vy;
+          s.vy += 0.14;
+          s.alpha = Math.max(0, s.alpha - 0.015);
+
+          ctx.save();
+          ctx.globalAlpha = s.alpha;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = s.color;
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      requestAnimationFrame(drawHourglass);
+    }
+
+    // ==========================================
+    // CONTROLS RENDERER FOR EACH FACTOR
+    // ==========================================
+    function renderControls() {
+      const box = document.getElementById('controlsCard');
+
+      if (currentMode === 'concentration') {
+        box.innerHTML = `
+          <div class="panel-title">Concentration</div>
+          <div class="panel-subtitle">Add or remove reactants and products.</div>
+          <div class="equation-pill">Reactants ⇌ Products</div>
+          <div class="action-grid">
+            <button class="action-btn btn-blue" onclick="handleConc('addR')">+ Add Reactants</button>
+            <button class="action-btn btn-blue-dark" onclick="handleConc('remR')">− Remove Reactants</button>
+            <button class="action-btn btn-orange" onclick="handleConc('addP')">+ Add Products</button>
+            <button class="action-btn btn-orange-dark" onclick="handleConc('remP')">− Remove Products</button>
+          </div>
+          <div class="why-box" id="whyBox"><strong>Why did it shift?</strong>Click any button to add or remove particles and watch them flow across the neck.</div>
+        `;
+      } else if (currentMode === 'pressure') {
+        box.innerHTML = `
+          <div class="panel-title">Pressure</div>
+          <div class="panel-subtitle">Compress or expand pressure in a gaseous equilibrium.</div>
+          <div class="submode-group">
+            <button class="submode-btn ${subMode==='fewerProducts'?'active':''}" onclick="setSub('fewerProducts')">Fewer Moles on Right</button>
+            <button class="submode-btn ${subMode==='fewerReactants'?'active':''}" onclick="setSub('fewerReactants')">Fewer Moles on Left</button>
+            <button class="submode-btn ${subMode==='equal'?'active':''}" onclick="setSub('equal')">Equal Moles</button>
+          </div>
+          <div class="action-grid">
+            <button class="action-btn btn-blue" onclick="handlePressure('up')">⬆ Increase Pressure (Compress)</button>
+            <button class="action-btn btn-orange" onclick="handlePressure('down')">⬇ Decrease Pressure (Expand)</button>
+          </div>
+          <div class="why-box" id="whyBox"><strong>Why did it shift?</strong>Higher pressure shrinks the hourglass and shifts toward fewer gas moles.</div>
+        `;
+      } else if (currentMode === 'volume') {
+        box.innerHTML = `
+          <div class="panel-title">Volume</div>
+          <div class="panel-subtitle">Expand or shrink the container volume.</div>
+          <div class="submode-group">
+            <button class="submode-btn ${subMode==='fewerProducts'?'active':''}" onclick="setSub('fewerProducts')">More Moles on Left</button>
+            <button class="submode-btn ${subMode==='fewerReactants'?'active':''}" onclick="setSub('fewerReactants')">More Moles on Right</button>
+            <button class="submode-btn ${subMode==='equal'?'active':''}" onclick="setSub('equal')">Equal Moles</button>
+          </div>
+          <div class="action-grid">
+            <button class="action-btn btn-orange" onclick="handleVolume('up')">⤢ Increase Volume (Expand)</button>
+            <button class="action-btn btn-blue" onclick="handleVolume('down')">⤡ Decrease Volume (Compress)</button>
+          </div>
+          <div class="why-box" id="whyBox"><strong>Why did it shift?</strong>Smaller volume raises pressure (fewer moles). Larger volume lowers pressure (more moles).</div>
+        `;
+      } else if (currentMode === 'inert') {
+        box.innerHTML = `
+          <div class="panel-title">Addition of Inert Gas</div>
+          <div class="panel-subtitle">Constant volume vs constant pressure modes.</div>
+          <div class="submode-group">
+            <button class="submode-btn ${inertMode==='constVol'?'active':''}" onclick="setInertMode('constVol')">At Constant Volume</button>
+            <button class="submode-btn ${inertMode==='constPress'?'active':''}" onclick="setInertMode('constPress')">At Constant Pressure</button>
+          </div>
+          ${inertMode === 'constPress' ? `
+          <div class="submode-group">
+            <button class="submode-btn ${subMode==='fewerReactants'?'active':''}" onclick="setSub('fewerReactants')">More Moles on Right</button>
+            <button class="submode-btn ${subMode==='fewerProducts'?'active':''}" onclick="setSub('fewerProducts')">More Moles on Left</button>
+            <button class="submode-btn ${subMode==='equal'?'active':''}" onclick="setSub('equal')">Equal Moles</button>
+          </div>` : ''}
+          <div class="action-grid">
+            <button class="action-btn btn-slate btn-full" onclick="handleInert()">+ Add Inert Gas (He)</button>
+          </div>
+          <div class="why-box" id="whyBox"><strong>Why did it shift?</strong>${inertMode==='constVol' ? 'At constant volume, adding an inert gas does not affect equilibrium because partial pressures stay constant.' : 'At constant pressure, adding inert gas expands the hourglass and shifts toward MORE gas moles.'}</div>
+        `;
+      } else if (currentMode === 'temperature') {
+        box.innerHTML = `
+          <div class="panel-title">Temperature</div>
+          <div class="panel-subtitle">Heat up or cool down. <span class="mnemonic-chip">EX = exit</span> <span class="mnemonic-chip">EN = enter</span></div>
+          <div class="submode-group">
+            <button class="submode-btn ${tempMode==='exo'?'active':''}" onclick="setTempMode('exo')">Exothermic (EX = exit)</button>
+            <button class="submode-btn ${tempMode==='endo'?'active':''}" onclick="setTempMode('endo')">Endothermic (EN = enter)</button>
+          </div>
+          <div class="equation-pill">${tempMode === 'exo' ? 'Reactants ⇌ Products + 🔥 HEAT' : 'Reactants + 🔥 HEAT ⇌ Products'}</div>
+          <div class="action-grid">
+            <button class="action-btn btn-orange" onclick="handleTemp('up')">🔥 Heat Up (+ Heat)</button>
+            <button class="action-btn btn-blue" onclick="handleTemp('down')">❄️ Cool Down (− Heat)</button>
+          </div>
+          <div class="why-box" id="whyBox"><strong>Why did it shift?</strong>${tempMode==='exo' ? 'EX = exit: Heat exits on the right. Adding heat shifts LEFT.' : 'EN = enter: Heat enters on the left. Adding heat shifts RIGHT.'}</div>
+        `;
+      } else if (currentMode === 'catalyst') {
+        box.innerHTML = `
+          <div class="panel-title">Catalyst (Speed Boost)</div>
+          <div class="panel-subtitle">Add catalysts to speed up forward and reverse rates equally.</div>
+          <div class="equation-pill">Reactants ⇌ Products (with Catalyst)</div>
+          <div class="action-grid">
+            <button class="action-btn btn-green btn-full" onclick="handleCatalyst()">⚡ Add Catalyst</button>
+          </div>
+          <div class="why-box" id="whyBox"><strong>Why did it shift?</strong>Catalysts speed up both directions equally with no shift!</div>
+        `;
+      } else if (currentMode === 'challenge') {
+        box.innerHTML = `
+          <div class="panel-title">🎯 Predict the Shift</div>
+          <div class="panel-subtitle">Test your knowledge with random scenarios.</div>
+          <div class="equation-pill">${currentChallenge.eq}</div>
+          <p style="font-weight:800; margin-bottom:12px;">Change: <span style="color:var(--product)">${currentChallenge.change}</span></p>
+          <div class="action-grid">
+            <button class="action-btn btn-blue" onclick="checkChallenge('LEFT')">⬅ Shifts LEFT</button>
+            <button class="action-btn btn-orange" onclick="checkChallenge('RIGHT')">➡ Shifts RIGHT</button>
+            <button class="action-btn btn-green btn-full" onclick="checkChallenge('NONE')">⇌ NO SHIFT</button>
+            <button class="action-btn btn-slate btn-full" onclick="nextChallenge()">Next Scenario ↻</button>
+          </div>
+          <div class="why-box" id="whyBox"><strong>Your Prediction:</strong>Tap Left, Right, or No Shift to test yourself!</div>
+        `;
+      }
+    }
+
+    // ==========================================
+    // QUIZ RENDERER
+    // ==========================================
+    function renderQuiz() {
+      const container = document.getElementById('quizContainer');
+      if (quizIndex >= quizQuestions.length) {
+        container.innerHTML = `
+          <div style="text-align:center; padding:18px 8px;">
+            <div style="font-size:3rem; margin-bottom:8px;">🏆</div>
+            <h2 class="panel-title" style="font-size:1.6rem;">Quiz Complete!</h2>
+            <p style="font-size:1.2rem; font-weight:800; margin:12px 0;">You scored ${quizScore} out of ${quizQuestions.length}</p>
+            <button class="action-btn btn-blue" style="min-width:200px;" onclick="restartQuiz()">Restart Quiz ↻</button>
+          </div>
+        `;
+        return;
+      }
+
+      const item = quizQuestions[quizIndex];
+      container.innerHTML = `
+        <div class="quiz-top">
+          <span class="quiz-badge">Question ${quizIndex + 1} of ${quizQuestions.length}</span>
+          <span class="quiz-badge" style="background:var(--eq-soft); color:var(--eq);">Score: ${quizScore}</span>
+        </div>
+        <div class="quiz-question">${item.q}</div>
+        <div class="quiz-options">
+          ${item.opts.map((opt, idx) => `
+            <button class="quiz-opt-btn" id="qOpt_${idx}" onclick="answerQuiz(${idx})">${opt}</button>
+          `).join('')}
+        </div>
+        <div class="why-box" id="quizFeedback" style="display:none; margin-bottom:14px;"></div>
+        <button class="action-btn btn-blue btn-full" id="quizNextBtn" style="display:none;" onclick="nextQuizQuestion()">Next Question →</button>
+      `;
+    }
+
+    function answerQuiz(selectedIdx) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      const item = quizQuestions[quizIndex];
+      const isCorrect = selectedIdx === item.ans;
+      if (isCorrect) quizScore++;
+
+      item.opts.forEach((_, idx) => {
+        const btn = document.getElementById(`qOpt_${idx}`);
+        btn.disabled = true;
+        if (idx === item.ans) btn.classList.add('correct');
+        else if (idx === selectedIdx) btn.classList.add('wrong');
+      });
+
+      const fb = document.getElementById('quizFeedback');
+      fb.style.display = 'block';
+      fb.innerHTML = `<strong>${isCorrect ? '✅ Correct!' : '❌ Incorrect'}</strong>${item.exp}`;
+      document.getElementById('quizNextBtn').style.display = 'block';
+    }
+
+    function nextQuizQuestion() {
+      quizIndex++;
+      quizAnswered = false;
+      renderQuiz();
+    }
+
+    function restartQuiz() {
+      quizIndex = 0;
+      quizScore = 0;
+      quizAnswered = false;
+      renderQuiz();
+    }
+
+    // ==========================================
+    // ACTION HANDLERS
+    // ==========================================
+    function setWhy(msg) {
+      const el = document.getElementById('whyBox');
+      if (el) el.innerHTML = `<strong>Why did it shift?</strong>${msg}`;
+    }
+
+    function setSub(val) { subMode = val; resetSimulation(); renderControls(); }
+    function setInertMode(val) { inertMode = val; resetSimulation(); renderControls(); }
+    function setTempMode(val) { tempMode = val; resetSimulation(); renderControls(); }
+
+    function checkConcentrationSolid() {
+      const activeRP = particles.filter(p => p.type === 'R' || p.type === 'P').length;
+      if (activeRP >= CONCENTRATION_SOLID_LIMIT) {
+        triggerSolidHourglass();
+        return true;
+      }
+      return false;
+    }
+
+    function handleConc(action) {
+      if (isSimulationLocked()) return;
+      if (action === 'addR') {
+        particles.push(spawnParticle('R', 'left'), spawnParticle('R', 'left'), spawnParticle('R', 'left'));
+        updateCounts();
+        if (checkConcentrationSolid()) return;
+        setShiftStatus('RIGHT', 'SHIFTS RIGHT — Favours Products');
+        setWhy('You added Reactants. Extra blue particles flow RIGHT through the neck into products.');
+        setTimeout(() => shiftParticles('RIGHT', 1), 350);
+      } else if (action === 'remR') {
+        const rs = particles.filter(p => p.type === 'R' && !p.crossing);
+        if (rs.length > 1) particles.splice(particles.indexOf(rs[0]), 1);
+        updateCounts();
+        setShiftStatus('LEFT', 'SHIFTS LEFT — Favours Reactants');
+        setWhy('You removed Reactants. Product particles flow LEFT through the neck to replace them.');
+        setTimeout(() => shiftParticles('LEFT', 1), 350);
+      } else if (action === 'addP') {
+        particles.push(spawnParticle('P', 'right'), spawnParticle('P', 'right'), spawnParticle('P', 'right'));
+        updateCounts();
+        if (checkConcentrationSolid()) return;
+        setShiftStatus('LEFT', 'SHIFTS LEFT — Favours Reactants');
+        setWhy('You added Products. Extra orange particles flow LEFT through the neck into reactants.');
+        setTimeout(() => shiftParticles('LEFT', 1), 350);
+      } else if (action === 'remP') {
+        const ps = particles.filter(p => p.type === 'P' && !p.crossing);
+        if (ps.length > 1) particles.splice(particles.indexOf(ps[0]), 1);
+        updateCounts();
+        setShiftStatus('RIGHT', 'SHIFTS RIGHT — Favours Products');
+        setWhy('You removed Products. Reactant particles flow RIGHT through the neck to replace them.');
+        setTimeout(() => shiftParticles('RIGHT', 1), 350);
+      }
+    }
+
+    function handlePressure(dir) {
+      if (isSimulationLocked()) return;
+
+      if (dir === 'up') {
+        pressurePushCount++;
+        targetVesselScale = Math.max(0.22, 1.0 - pressurePushCount * 0.072);
+        pressurePulse = 1;
+
+        if (pressurePushCount > PRESSURE_SPAM_LIMIT) {
+          targetVesselScale = 0.05;
+          triggerHourglassGone();
+          return;
+        }
+      } else {
+        pressurePushCount = Math.max(0, pressurePushCount - 1);
+        targetVesselScale = Math.min(1.1, Math.max(0.22, 1.0 - pressurePushCount * 0.072 + 0.08));
+        pressurePulse = -1;
+      }
+
+      if (subMode === 'equal') {
+        setShiftStatus('NONE', 'NO SHIFT — Equal Gas Moles');
+        setWhy(dir === 'up'
+          ? 'Hourglass compressed, but equal gas moles mean NO SHIFT.'
+          : 'Hourglass expanded, but equal gas moles mean NO SHIFT.');
+        return;
+      }
+
+      if (dir === 'up') {
+        const shiftDir = subMode === 'fewerProducts' ? 'RIGHT' : 'LEFT';
+        shiftParticles(shiftDir, 1);
+        setShiftStatus(shiftDir, `SHIFTS ${shiftDir} — Fewer Gas Moles`);
+        setWhy(`Pressure increased; hourglass shrinks and shifts ${shiftDir} toward fewer gas moles.`);
+      } else {
+        const shiftDir = subMode === 'fewerProducts' ? 'LEFT' : 'RIGHT';
+        shiftParticles(shiftDir, 1);
+        setShiftStatus(shiftDir, `SHIFTS ${shiftDir} — More Gas Moles`);
+        setWhy(`Pressure decreased; hourglass expands and shifts ${shiftDir} toward more gas moles.`);
+      }
+    }
+
+    function handleVolume(dir) {
+      if (isSimulationLocked()) return;
+
+      if (dir === 'up') {
+        volumeExpandCount++;
+        targetVesselScale = Math.min(1.15, 1.0 + volumeExpandCount * 0.03);
+        pressurePulse = -1;
+
+        if (volumeExpandCount >= VOLUME_EXPAND_LIMIT) {
+          triggerHourglassExplosion('You expanded the volume way too much and the hourglass exploded!');
+          return;
+        }
+      } else {
+        volumeExpandCount = Math.max(0, volumeExpandCount - 1);
+        targetVesselScale = 0.80;
+        pressurePulse = 1;
+      }
+
+      if (subMode === 'equal') {
+        setShiftStatus('NONE', 'NO SHIFT — Equal Gas Moles');
+        setWhy('Both sides have equal gas moles, so changing volume causes NO SHIFT.');
+        return;
+      }
+
+      if (dir === 'down') {
+        const shiftDir = subMode === 'fewerProducts' ? 'RIGHT' : 'LEFT';
+        shiftParticles(shiftDir, 1);
+        setShiftStatus(shiftDir, `SHIFTS ${shiftDir} — Fewer Gas Moles`);
+        setWhy(`Volume decreased (hourglass compressed, pressure rose). Shifts ${shiftDir} toward fewer moles.`);
+      } else {
+        const shiftDir = subMode === 'fewerProducts' ? 'LEFT' : 'RIGHT';
+        shiftParticles(shiftDir, 1);
+        setShiftStatus(shiftDir, `SHIFTS ${shiftDir} — More Gas Moles`);
+        setWhy(`Volume increased (hourglass expanded, pressure dropped). Shifts ${shiftDir} toward more moles.`);
+      }
+    }
+
+    function handleInert() {
+      if (isSimulationLocked()) return;
+      particles.push(spawnParticle('inert', 'left'), spawnParticle('inert', 'right'));
+      if (inertMode === 'constVol') {
+        setShiftStatus('NONE', 'NO SHIFT — Constant Volume');
+        setWhy('At constant volume, adding an inert gas does not affect equilibrium because partial pressures stay constant.');
+      } else {
+        targetVesselScale = 1.08;
+        pressurePulse = -1;
+        if (subMode === 'equal') {
+          setShiftStatus('NONE', 'NO SHIFT — Equal Gas Moles');
+          setWhy('Hourglass expanded, but both sides have equal gas moles so there is NO SHIFT.');
+        } else {
+          const shiftDir = subMode === 'fewerReactants' ? 'RIGHT' : 'LEFT';
+          shiftParticles(shiftDir, 1);
+          setShiftStatus(shiftDir, `SHIFTS ${shiftDir} — More Gas Moles`);
+          setWhy(`At constant pressure, inert gas expands the hourglass and shifts ${shiftDir} toward MORE gas moles.`);
+        }
+      }
+    }
+
+    function handleTemp(dir) {
+      if (isSimulationLocked()) return;
+      if (dir === 'up') {
+        heatUpCount++;
+        coolDownCount = Math.max(0, coolDownCount - 1);
+        if (heatUpCount > TEMP_EXTREME_LIMIT) {
+          triggerHourglassMelted();
+          return;
+        }
+        particles.push(spawnParticle('heat', tempMode === 'exo' ? 'right' : 'left'));
+        const shiftDir = tempMode === 'exo' ? 'LEFT' : 'RIGHT';
+        shiftParticles(shiftDir, 1);
+        setShiftStatus(shiftDir, `SHIFTS ${shiftDir} — Absorbs Added Heat`);
+        setWhy(tempMode === 'exo'
+          ? 'EX = exit: Heat exits on the right. Adding heat shifts LEFT.'
+          : 'EN = enter: Heat enters on the left. Adding heat shifts RIGHT.');
+      } else {
+        coolDownCount++;
+        heatUpCount = Math.max(0, heatUpCount - 1);
+        if (coolDownCount > TEMP_EXTREME_LIMIT) {
+          triggerHourglassFrozen();
+          return;
+        }
+        const heats = particles.filter(p => p.type === 'heat');
+        if (heats.length) particles.splice(particles.indexOf(heats[0]), 1);
+        const shiftDir = tempMode === 'exo' ? 'RIGHT' : 'LEFT';
+        shiftParticles(shiftDir, 1);
+        setShiftStatus(shiftDir, `SHIFTS ${shiftDir} — Replaces Removed Heat`);
+        setWhy(tempMode === 'exo'
+          ? 'EX = exit: Removing heat shifts RIGHT to replace exiting heat.'
+          : 'EN = enter: Removing heat shifts LEFT to replace entering heat.');
+      }
+    }
+
+    function handleCatalyst() {
+      if (isSimulationLocked()) return;
+      catalystCount++;
+      particles.push(spawnParticle('cat', 'neck'));
+
+      if (catalystCount >= EXPLOSION_CATALYST_LIMIT) {
+        triggerHourglassExplosion('Too many catalysts made the particles move way too fast and the hourglass exploded!');
+        return;
+      }
+
+      setShiftStatus('NONE', `NO SHIFT — Speed Boost #${catalystCount}`);
+      setWhy(`Catalyst #${catalystCount} added! Forward and reverse flow speed up equally with no shift.`);
+    }
+
+    function checkChallenge(guess) {
+      if (isSimulationLocked()) return;
+      const ok = guess === currentChallenge.ans;
+      shiftParticles(currentChallenge.ans, 1);
+      setShiftStatus(
+        currentChallenge.ans,
+        currentChallenge.ans === 'NONE' ? 'NO SHIFT' : `SHIFTS ${currentChallenge.ans}`
+      );
+      setWhy(`${ok ? '✅ Correct!' : '❌ Not quite.'} ${currentChallenge.why}`);
+    }
+
+    function nextChallenge() {
+      resetSimulation();
+      const idx = (challenges.indexOf(currentChallenge) + 1) % challenges.length;
+      currentChallenge = challenges[idx];
+      renderControls();
+    }
+
+    // ==========================================
+    // SLIDER EVENT LISTENERS
+    // ==========================================
+    document.getElementById('countRange').addEventListener('input', (e) => {
+      adjustParticleCountLive(parseInt(e.target.value, 10));
+    });
+
+    document.getElementById('sizeRange').addEventListener('input', (e) => {
+      adjustParticleSizeLive(parseInt(e.target.value, 10));
+    });
+
+    document.getElementById('speedRange').addEventListener('input', (e) => {
+      userSpeedMultiplier = parseFloat(e.target.value);
+      document.getElementById('speedRangeLabel').textContent = userSpeedMultiplier.toFixed(1) + 'x';
+    });
+
+    // ==========================================
+    // NAVIGATION & POP-UPS
+    // ==========================================
+    function switchMode(mode) {
+      currentMode = mode;
+
+      document.querySelectorAll('.factor-btn, .study-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+      });
+
+      const isSim = ['concentration', 'pressure', 'volume', 'inert', 'temperature', 'catalyst', 'challenge'].includes(mode);
+      document.getElementById('simSection').classList.toggle('active', isSim);
+      document.getElementById('quizSection').classList.toggle('active', mode === 'quiz');
+      document.getElementById('manualSection').classList.toggle('active', mode === 'manual');
+      document.getElementById('cheatsheetSection').classList.toggle('active', mode === 'cheatsheet');
+      document.getElementById('glossarySection').classList.toggle('active', mode === 'glossary');
+
+      if (isSim) {
+        resetSimulation();
+        renderControls();
+        resizeCanvas();
+      } else if (mode === 'quiz') {
+        renderQuiz();
+      }
+
+      if (mode === 'temperature' && !tempModalShownThisVisit) {
+        tempModalShownThisVisit = true;
+        document.getElementById('tempModal').classList.add('open');
+      }
+    }
+
+    document.querySelectorAll('.factor-btn, .study-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchMode(btn.dataset.mode));
+    });
+
+    document.getElementById('tempModalOk').addEventListener('click', () => {
+      document.getElementById('tempModal').classList.remove('open');
+    });
+
+    document.getElementById('eventTryAgainBtn').addEventListener('click', () => {
+      resetSimulation();
+      renderControls();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      resetSimulation();
+      renderControls();
+    });
+
+    document.getElementById('themeBtn').addEventListener('click', (e) => {
+      document.body.classList.toggle('dark');
+      e.target.textContent = document.body.classList.contains('dark') ? '☀️ Light Mode' : '🌙 Dark Mode';
+    });
+
+    // Boot
+    resizeCanvas();
+    resetSimulation();
+    renderControls();
+    requestAnimationFrame(drawHourglass);
+  </script>
+</body>
+</html>
